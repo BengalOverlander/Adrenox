@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Adrenox | TUV</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --bg-deep: #0b1118;
+    --glass-bg: rgba(20, 29, 39, 0.72);
+    --glass-inner: rgba(28, 39, 52, 0.65);
+    --border-subtle: rgba(130, 185, 225, 0.22);
+    --text-primary: #eef4fa;
+    --text-muted: #8ea2b5;
+    --accent-cyan: #58c4f6;
+    --accent-red: #ff3b30;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background-color: var(--bg-deep);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 26px 10px 26px;
+    position: relative;
+  }
+
+  .topo-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 88% 18%, rgba(56, 178, 245, 0.14), transparent 32%),
+      radial-gradient(circle at 12% 85%, rgba(224, 152, 86, 0.12), transparent 34%),
+      linear-gradient(135deg, #0b1219 0%, #101923 50%, #090e14 100%);
+  }
+
+  .topo-lines {
+    position: absolute;
+    inset: 0;
+    opacity: 0.35;
+  }
+
+  .header {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 46px;
+  }
+
+  .mahindra-logo {
+    width: 44px;
+    height: 28px;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+  }
+
+  .brand-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .brand-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 3.5px;
+    color: #e6eef6;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-title span.divider {
+    color: rgba(255, 255, 255, 0.35);
+    font-weight: 300;
+  }
+
+  .status-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.4px;
+  }
+
+  .grid-main {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 16px;
+    flex: 1;
+    margin-top: 8px;
+    margin-bottom: 12px;
+    min-height: 0;
+  }
+
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .glass-tile {
+    background: var(--glass-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 -1px 0 rgba(235, 165, 95, 0.18);
+  }
+
+  .glass-tile::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 18%;
+    right: 18%;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, rgba(110, 210, 255, 0.75), transparent);
+    pointer-events: none;
+  }
+
+  .tuv-tile {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .tile-header {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #eaf2fa;
+    text-transform: uppercase;
+  }
+
+  .tuv-stage {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tuv-floor-ring {
+    position: absolute;
+    width: 82%;
+    height: 46%;
+    bottom: 8%;
+    border-radius: 50%;
+    border: 1px solid rgba(235, 175, 105, 0.32);
+    box-shadow: 0 0 28px rgba(88, 196, 246, 0.14), inset 0 0 22px rgba(235, 175, 105, 0.12);
+    transform: rotateX(68deg);
+  }
+
+  .tuv-vehicle-img {
+    width: 78%;
+    max-height: 240px;
+    object-fit: contain;
+    z-index: 2;
+    transition: transform 0.15s ease-out;
+    filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.75));
+  }
+
+  .telemetry-overlay {
+    position: absolute;
+    inset: 4px 0;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .tele-col-left, .tele-col-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 10px 0;
+  }
+
+  .tele-col-right {
+    text-align: right;
+  }
+
+  .tele-item {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .tele-label {
+    font-size: 10px;
+    letter-spacing: 0.9px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .tele-val {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f2f7fc;
+    margin-top: 2px;
+  }
+
+  .map-tile {
+    flex: 1.15;
+    position: relative;
+  }
+
+  #osmMap {
+    width: 100%;
+    height: 100%;
+    background: #131b24;
+    z-index: 1;
+  }
+
+  .leaflet-control-attribution, .leaflet-control-zoom {
+    display: none !important;
+  }
+
+  .map-compass-rose {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 52px;
+    height: 52px;
+    z-index: 5;
+    pointer-events: none;
+    transition: transform 0.2s ease-out;
+  }
+
+  .ytmusic-tile {
+    flex: 0.85;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .yt-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .yt-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.7px;
+    color: #dce7f2;
+  }
+
+  .yt-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent-red);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .yt-body {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .album-art {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: linear-gradient(135deg, #253445, #141d26);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+  }
+
+  .track-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .track-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f3f8fc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .track-artist {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .yt-progress-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 2px;
+    margin-top: 7px;
+    position: relative;
+  }
+
+  .yt-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #ffffff;
+    border-radius: 2px;
+    position: relative;
+  }
+
+  .yt-controls {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .yt-btn {
+    background: none;
+    border: none;
+    color: #e6eff8;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+  }
+
+  .yt-btn:active {
+    transform: scale(0.9);
+  }
+
+  .grid-bottom {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    height: 112px;
+    margin-bottom: 10px;
+  }
+
+  .bottom-tile {
+    padding: 12px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .bottom-tile-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #e4edf7;
+    letter-spacing: 0.3px;
+  }
+
+  .speed-readout {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 2px;
+  }
+
+  .speed-number {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1;
+    color: #ffffff;
+    text-shadow: 0 0 18px rgba(88, 196, 246, 0.45);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .speed-unit {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-cyan);
+    letter-spacing: 1px;
+    margin-left: 6px;
+  }
+
+  .speed-bar-wrap {
+    width: 48%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .speed-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #4db8ff, #7ce0ff);
+    transition: width 0.25s ease-out;
+  }
+
+  .alt-readout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .alt-circle {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(88, 196, 246, 0.65);
+    box-shadow: 0 0 14px rgba(88, 196, 246, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .alt-val {
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .alt-unit {
+    font-size: 9px;
+    color: var(--text-muted);
+  }
+
+  .alt-meta {
+    text-align: right;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .alt-meta strong {
+    color: #e8f1fa;
+    font-weight: 600;
+  }
+
+  .conn-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+  }
+
+  .conn-btn {
+    height: 46px;
+    border-radius: 10px;
+    background: var(--glass-inner);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #eef5fc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .conn-btn:active {
+    transform: scale(0.96);
+  }
+
+  .conn-square {
+    width: 48px;
+    flex-shrink: 0;
+  }
+
+  .conn-wide {
+    flex: 1;
+    gap: 9px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 0 10px;
+    line-height: 1.25;
+  }
+
+  .dock-bar {
+    position: relative;
+    z-index: 2;
+    align-self: center;
+    width: 68%;
+    height: 56px;
+    background: rgba(18, 26, 35, 0.85);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(130, 185, 225, 0.24);
+    border-radius: 14px 14px 4px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 14px;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(110, 210, 255, 0.45);
+  }
+
+  .dock-btn {
+    width: 58px;
+    height: 42px;
+    border-radius: 9px;
+    background: rgba(30, 41, 54, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #9cb0c4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .dock-btn.active {
+    background: linear-gradient(180deg, rgba(65, 118, 160, 0.45), rgba(32, 54, 76, 0.75));
+    border-color: rgba(110, 210, 255, 0.55);
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(88, 196, 246, 0.28);
+  }
+
+  .dock-btn:active {
+    transform: scale(0.94);
+  }
+</style>
+</head>
+<body>
+
+  <div class="topo-bg">
+    <svg class="topo-lines" viewBox="0 0 1280 720" preserveAspectRatio="none">
+      <path d="M980,-20 C1020,120 1180,140 1290,260 M920,-20 C970,160 1140,190 1290,340 M860,-20 C910,200 1100,250 1290,420" stroke="#4cc3ff" stroke-width="1.2" fill="none"/>
+      <path d="M-20,480 C120,510 180,620 260,740 M-20,540 C90,570 140,660 200,740" stroke="#e59e54" stroke-width="1.2" fill="none"/>
+    </svg>
+  </div>
+
+  <header class="header">
+    <svg class="mahindra-logo" viewBox="0 0 100 56" fill="none">
+      <path d="M8 10 L32 22 L46 46 L20 42 Z" fill="url(#metalGrad)" stroke="#c7d4e0" stroke-width="1.2"/>
+      <path d="M92 10 L68 22 L54 46 L80 42 Z" fill="url(#metalGrad)" stroke="#c7d4e0" stroke-width="1.2"/>
+      <path d="M32 22 L50 32 L68 22 L54 46 L50 39 L46 46 Z" fill="#8b99a8"/>
+      <defs>
+        <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#eef4fa"/>
+          <stop offset="50%" stop-color="#9aa8b6"/>
+          <stop offset="100%" stop-color="#5d6a78"/>
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <div class="brand-stack">
+      <div class="brand-title">
+        ADRENOX <span class="divider">|</span> TUV
+      </div>
+      <div class="status-strip">
+        <span id="clockText">10:30 AM</span>
+        <span>&bull;</span>
+        <span>4G LTE</span>
+        <span>&bull;</span>
+        <span>GPS LOCK</span>
+        <span>&bull;</span>
+        <span id="batteryText">100%</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid-main">
+    <section class="glass-tile tuv-tile">
+      <div class="tile-header">TUV &bull; TOUGH UTILITY VEHICLE</div>
+
+      <div class="tuv-stage">
+        <div class="tuv-floor-ring"></div>
+        <img id="tuvImg" class="tuv-vehicle-img" src="tuv_hero.png" alt="Mahindra TUV 300" />
+
+        <div class="telemetry-overlay">
+          <div class="tele-col-left">
+            <div class="tele-item" onclick="AndroidBridge.calibrateZero()">
+              <div class="tele-label">PITCH:</div>
+              <div class="tele-val" id="pitchVal">0&deg;</div>
+            </div>
+            <div class="tele-item" onclick="AndroidBridge.calibrateZero()">
+              <div class="tele-label">ROLL:</div>
+              <div class="tele-val" id="rollVal">0&deg;</div>
+            </div>
+            <div class="tele-item">
+              <div class="tele-label">HEADING:</div>
+              <div class="tele-val" id="headingDegVal">0&deg;</div>
+            </div>
+          </div>
+
+          <div class="tele-col-right">
+            <div class="tele-item">
+              <div class="tele-label">COMPASS:</div>
+              <div class="tele-val" id="compassTopVal">N 0&deg;</div>
+            </div>
+            <div class="tele-item">
+              <div class="tele-label">COMPASS:</div>
+              <div class="tele-val" id="compassBotVal">N 0&deg;</div>
+              <div class="tele-label" style="margin-top:6px;">CALIBRATION:</div>
+              <div class="tele-val" style="font-size:13px;" onclick="AndroidBridge.calibrateZero()">TAP TO ZERO</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="right-col">
+      <section class="glass-tile map-tile">
+        <div id="osmMap"></div>
+        <svg id="compassRose" class="map-compass-rose" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="26" fill="rgba(15,22,30,0.75)" stroke="rgba(140,190,230,0.4)" stroke-width="1.5"/>
+          <polygon points="32,8 37,32 32,28 27,32" fill="#ff453a"/>
+          <polygon points="32,56 37,32 32,36 27,32" fill="#dce7f2"/>
+          <text x="32" y="15" text-anchor="middle" fill="#fff" font-size="7" font-weight="bold">N</text>
+          <text x="32" y="54" text-anchor="middle" fill="#9cb0c4" font-size="6">S</text>
+          <text x="51" y="34" text-anchor="middle" fill="#9cb0c4" font-size="6">E</text>
+          <text x="13" y="34" text-anchor="middle" fill="#9cb0c4" font-size="6">W</text>
+        </svg>
+      </section>
+
+      <section class="glass-tile ytmusic-tile">
+        <div class="yt-header-row">
+          <div class="yt-badge">
+            <span class="yt-dot">
+              <svg width="8" height="8" viewBox="0 0 10 10"><polygon points="3,2 8,5 3,8" fill="#fff"/></svg>
+            </span>
+            YT MUSIC
+          </div>
+          <span style="font-size:11px; color:#8ea2b5; cursor:pointer;" onclick="AndroidBridge.openNotificationAccess()">Sync Permission</span>
+        </div>
+
+        <div class="yt-body">
+          <img id="ytArt" class="album-art" src="" alt="" />
+          <div class="track-info">
+            <div class="track-title" id="ytTitle">YouTube Music</div>
+            <div class="track-artist" id="ytArtist">Tap Play to launch or sync</div>
+            <div class="yt-progress-track">
+              <div class="yt-progress-fill" id="ytProgress"></div>
+            </div>
+          </div>
+          <div class="yt-controls">
+            <button class="yt-btn" onclick="AndroidBridge.mediaAction('prev')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button class="yt-btn" id="playPauseBtn" onclick="AndroidBridge.mediaAction('playPause')">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button class="yt-btn" onclick="AndroidBridge.mediaAction('next')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <section class="grid-bottom">
+    <div class="glass-tile bottom-tile">
+      <div class="bottom-tile-title">Live GPS Speed</div>
+      <div class="speed-readout">
+        <div>
+          <span class="speed-number" id="speedVal">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <div class="speed-bar-wrap">
+          <div class="speed-bar-fill" id="speedBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-tile bottom-tile">
+      <div class="bottom-tile-title">Altimeter</div>
+      <div class="alt-readout">
+        <div class="alt-circle">
+          <span class="alt-val" id="altVal">0</span>
+          <span class="alt-unit">METERS</span>
+        </div>
+        <div class="alt-meta">
+          <div>Elevation: <strong id="altFeetVal">0 ft</strong></div>
+          <div>GPS Datum: <strong>WGS84</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-tile bottom-tile">
+      <div class="bottom-tile-title">Smart Connectivity</div>
+      <div class="conn-row">
+        <button class="conn-btn conn-square" onclick="AndroidBridge.openDialer()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#34c759">
+            <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+          </svg>
+        </button>
+
+        <button class="conn-btn conn-wide" onclick="AndroidBridge.launchPackage('com.google.android.projection.gearhead')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#4cc3ff">
+            <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
+          </svg>
+          <span>Android Auto /<br>Apple CarPlay</span>
+        </button>
+
+        <button class="conn-btn conn-square" onclick="AndroidBridge.openVoiceAssistant()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#9b7cff">
+            <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15a.998.998 0 00-.98-.85c-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="dock-bar">
+    <button class="dock-btn active" onclick="AndroidBridge.calibrateZero()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+    </button>
+    <button class="dock-btn" onclick="recenterMap()">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="#58c4f6"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
+    </button>
+    <button class="dock-btn" onclick="AndroidBridge.launchPackage('com.google.android.apps.youtube.music')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+    </button>
+    <button class="dock-btn" onclick="AndroidBridge.calibrateZero()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M14 6l-3.75 5 2.85 3.8-1.6 1.2C9.81 13.75 7 10 7 10l-6 8h22L14 6z"/></svg>
+    </button>
+    <button class="dock-btn" onclick="AndroidBridge.openDialer()">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+    </button>
+    <button class="dock-btn" onclick="AndroidBridge.openSettings()">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+    </button>
+    <button class="dock-btn" onclick="AndroidBridge.openAppDrawer()">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
+    </button>
+  </nav>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clockText').textContent = now.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  let lastLat = 22.5726, lastLng = 88.3639;
+  const map = L.map('osmMap', {
+    center: [lastLat, lastLng],
+    zoom: 15,
+    zoomControl: false,
+    attributionControl: false
+  });
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd',
+    maxZoom: 19
+  }).addTo(map);
+
+  const carIcon = L.divIcon({
+    className: '',
+    html: `<div style="width:22px;height:22px;border-radius:50%;background:rgba(88,196,246,0.28);display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #58c4f6;">
+             <div style="width:10px;height:10px;border-radius:50%;background:#ffffff;border:2px solid #58c4f6;"></div>
+           </div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11]
+  });
+
+  const carMarker = L.marker([lastLat, lastLng], { icon: carIcon }).addTo(map);
+
+  function recenterMap() {
+    map.setView([lastLat, lastLng], 15);
+  }
+
+  function updateTelemetry(data) {
+    const pSign = data.pitch > 0 ? '+' : '';
+    const rSign = data.roll > 0 ? '+' : '';
+    document.getElementById('pitchVal').innerHTML = `${pSign}${data.pitch}&deg;`;
+    document.getElementById('rollVal').innerHTML = `${rSign}${data.roll}&deg;`;
+
+    const clampedRoll = Math.max(-15, Math.min(15, data.roll));
+    document.getElementById('tuvImg').style.transform = `rotate(${clampedRoll * 0.45}deg)`;
+
+    const compassStr = `${data.cardinal} ${data.azimuth}&deg;`;
+    document.getElementById('compassTopVal').innerHTML = compassStr;
+    document.getElementById('compassBotVal').innerHTML = compassStr;
+    document.getElementById('headingDegVal').innerHTML = `${data.azimuth}&deg;`;
+    document.getElementById('compassRose').style.transform = `rotate(${-data.azimuth}deg)`;
+
+    document.getElementById('speedVal').textContent = data.speed;
+    const speedPct = Math.min(100, (data.speed / 140) * 100);
+    document.getElementById('speedBar').style.width = `${speedPct}%`;
+
+    document.getElementById('altVal').textContent = data.alt;
+    document.getElementById('altFeetVal').textContent = `${Math.round(data.alt * 3.28084)} ft`;
+
+    document.getElementById('batteryText').textContent = `${data.battery}%`;
+
+    if (data.lat && data.lng) {
+      lastLat = data.lat;
+      lastLng = data.lng;
+      carMarker.setLatLng([lastLat, lastLng]);
+      map.panTo([lastLat, lastLng], { animate: true });
+    }
+  }
+
+  function updateYtMusic(track) {
+    document.getElementById('ytTitle').textContent = track.title || 'YouTube Music';
+    document.getElementById('ytArtist').textContent = track.artist || '';
+    document.getElementById('ytProgress').style.width = `${track.progress || 0}%`;
+    if (track.art) {
+      document.getElementById('ytArt').src = track.art;
+    }
+    const btn = document.getElementById('playPauseBtn');
+    btn.innerHTML = track.isPlaying
+      ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`
+      : `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+  }
+</script>
+</body>
+</html>
